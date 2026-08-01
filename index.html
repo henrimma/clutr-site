@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>clutr. — your camera roll, minus the clutter</title>
+<meta name="description" content="Swipe through your photos. Keep, toss, done. On-device smarts find your duplicates and junk — nothing ever leaves your phone." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect x='8' y='8' width='104' height='104' rx='26' fill='%231F1C18'/%3E%3Cpath d='M 76 44 A 24 24 0 1 0 76 78' fill='none' stroke='%23FFFFFF' stroke-width='13' stroke-linecap='round'/%3E%3Ccircle cx='87' cy='82' r='8' fill='%23E8501F'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #FBF9F6;
+    --bg2: #F4F0EA;
+    --card: #FFFFFF;
+    --line: #E9E4DC;
+    --ink: #1F1C18;
+    --muted: #8A8378;
+    --accent: #E8501F;
+    --accent-soft: #FDEDE6;
+    --keep: #2E9E60;
+    --trash: #D64550;
+    --later: #3D74D6;
+
+    /* the app itself is dark — used only inside the phone mockup */
+    --p-bg: #0B0B0F;
+    --p-card: #16161D;
+    --p-line: #26262F;
+    --p-ink: #F4F2EE;
+    --p-muted: #8B8B98;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 26px 0;
+  }
+  .logo { font-size: 25px; font-weight: 800; letter-spacing: -1.5px; display: inline-flex; align-items: center; gap: 10px; }
+  .logo b { color: var(--accent); }
+  .logo svg { display: block; }
+  .nav-cta {
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    text-decoration: none; border: 1.5px solid var(--ink);
+    padding: 9px 20px; border-radius: 22px; transition: all .2s;
+  }
+  .nav-cta:hover { background: var(--ink); color: var(--bg); }
+
+  .hero {
+    display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center;
+    gap: 40px; padding: 50px 0 90px;
+  }
+  h1 {
+    font-size: clamp(40px, 6.2vw, 66px); font-weight: 800;
+    letter-spacing: -2.8px; line-height: 1.02;
+  }
+  h1 .accent { color: var(--accent); }
+  .sub {
+    color: var(--muted); font-size: 18px; line-height: 1.65;
+    margin: 24px 0 34px; max-width: 430px;
+  }
+  .cta-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .cta {
+    background: var(--ink); color: var(--bg); font-weight: 700; font-size: 16px;
+    padding: 16px 30px; border-radius: 999px; text-decoration: none;
+    transition: transform .15s, background .15s; display: inline-block;
+  }
+  .cta:hover { transform: translateY(-2px); background: var(--accent); }
+  .cta-note { color: var(--muted); font-size: 14px; }
+
+  .store-badge {
+    display: inline-flex; align-items: center; gap: 11px;
+    background: var(--ink); color: #fff; text-decoration: none;
+    border-radius: 14px; padding: 11px 20px 11px 16px;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .store-badge:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(31,28,24,.22); }
+  .store-badge span { display: flex; flex-direction: column; line-height: 1.15; }
+  .store-badge small { font-size: 10.5px; opacity: .75; font-weight: 500; letter-spacing: .2px; }
+  .store-badge strong { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+
+  /* iPhone 17 Pro Max mockup — the app is dark, and that's the point on a light page */
+  .phone-col { display: flex; justify-content: center; }
+  .phone {
+    width: 296px; height: 640px; border-radius: 52px;
+    background: linear-gradient(145deg, #b7b2ab, #8f8a82 40%, #b7b2ab 70%, #7d7870);
+    padding: 3px; position: relative;
+    box-shadow: 0 34px 74px rgba(31,28,24,.2), 0 6px 18px rgba(31,28,24,.1);
+    transform: rotate(2.5deg);
+  }
+  .phone::before { /* action + volume buttons */
+    content: ''; position: absolute; left: -2.5px; top: 130px;
+    width: 3px; height: 96px; border-radius: 2px;
+    background: linear-gradient(#8f8a82, #6e6962);
+    box-shadow: 0 -36px 0 0 #8f8a82;
+  }
+  .phone::after { /* power button */
+    content: ''; position: absolute; right: -2.5px; top: 168px;
+    width: 3px; height: 64px; border-radius: 2px;
+    background: linear-gradient(#8f8a82, #6e6962);
+  }
+  .phone-inner {
+    width: 100%; height: 100%; border-radius: 50px;
+    background: #060608; padding: 9px;
+  }
+  .island {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    width: 92px; height: 26px; background: #000; border-radius: 14px; z-index: 3;
+    box-shadow: inset 0 0 3px rgba(255,255,255,.06);
+  }
+  .island::after { /* camera dot */
+    content: ''; position: absolute; right: 8px; top: 8px;
+    width: 10px; height: 10px; border-radius: 5px;
+    background: radial-gradient(circle at 35% 35%, #24304a, #0a0d14 70%);
+  }
+  .screen {
+    width: 100%; height: 100%; border-radius: 42px; background: var(--p-bg);
+    overflow: hidden; display: flex; flex-direction: column; padding: 46px 12px 14px;
+    color: var(--p-ink); position: relative;
+  }
+  .screen::after { /* home indicator */
+    content: ''; position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%);
+    width: 100px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.28);
+  }
+  .m-header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 8px; }
+  .m-logo { font-size: 15px; font-weight: 800; letter-spacing: -0.5px; }
+  .m-logo b { color: var(--accent); }
+  .m-pills { display: flex; gap: 5px; }
+  .m-pill { width: 24px; height: 24px; border-radius: 12px; background: var(--p-card); border: 1px solid var(--p-line); }
+  .m-status {
+    background: var(--p-card); border: 1px solid var(--p-line); border-radius: 10px;
+    padding: 7px 10px; margin-bottom: 10px; font-size: 9px; color: var(--p-muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .m-status .flame { color: var(--accent); font-weight: 700; }
+  .m-bar { flex: 1; height: 3px; background: var(--p-bg); border-radius: 2px; margin: 0 8px; overflow: hidden; }
+  .m-bar i { display: block; height: 100%; width: 64%; background: var(--accent); }
+  .m-card {
+    flex: 1; border-radius: 18px; position: relative; overflow: hidden;
+    border: 1px solid var(--p-line);
+    background:
+      radial-gradient(circle at 30% 25%, #4a6da5 0%, transparent 55%),
+      radial-gradient(circle at 75% 70%, #c96f43 0%, transparent 50%),
+      radial-gradient(circle at 60% 30%, #7d5499 0%, transparent 45%),
+      linear-gradient(160deg, #202a40, #12141c);
+  }
+  .stamp {
+    position: absolute; top: 16px; left: 14px;
+    border: 2.5px solid #3DDC84; color: #3DDC84; border-radius: 8px;
+    font-size: 17px; font-weight: 900; letter-spacing: 2px;
+    padding: 3px 9px; transform: rotate(-12deg); opacity: .95;
+  }
+  .m-date { text-align: center; color: var(--p-muted); font-size: 9px; padding: 8px 0; }
+  .m-actions { display: flex; justify-content: center; gap: 10px; padding-bottom: 6px; }
+  .m-btn {
+    width: 38px; height: 38px; border-radius: 19px; background: var(--p-card);
+    border: 2px solid var(--p-line); display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: var(--p-muted);
+  }
+  .m-btn.x { border-color: #FF4D5E; color: #FF4D5E; }
+  .m-btn.h { border-color: #3DDC84; color: #3DDC84; width: 46px; height: 46px; border-radius: 23px; margin-top: -4px; }
+  .m-btn.l { border-color: #5B9BFF; color: #5B9BFF; font-size: 12px; }
+  .m-btn.u { font-size: 12px; }
+
+  /* sections */
+  section { padding: 80px 0; }
+  section + section { border-top: 1px solid var(--line); }
+  .kicker {
+    color: var(--accent); font-size: 12px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 2.5px; margin-bottom: 14px;
+  }
+  h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -1.6px; margin-bottom: 14px; }
+  .section-sub { color: var(--muted); font-size: 17px; line-height: 1.6; max-width: 500px; }
+
+  .features {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    margin-top: 48px; border-top: 1px solid var(--line);
+  }
+  .feature {
+    padding: 30px 26px 34px 0; border-bottom: 1px solid var(--line);
+  }
+  .feature .num {
+    font-size: 13px; font-weight: 800; color: var(--accent);
+    letter-spacing: 1px; margin-bottom: 14px; display: block;
+  }
+  .feature h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.4px; }
+  .feature p { color: var(--muted); font-size: 14.5px; line-height: 1.6; max-width: 270px; }
+
+  .privacy {
+    background: var(--ink); color: var(--bg); border-radius: 26px;
+    padding: 56px; margin-top: 10px;
+  }
+  .privacy .kicker { color: var(--accent); }
+  .privacy h2 { color: #fff; }
+  .privacy p { color: #B8B2A8; font-size: 16px; line-height: 1.65; max-width: 560px; }
+
+  .final { text-align: center; padding: 100px 0; }
+  .final h2 { font-size: clamp(34px, 5vw, 52px); }
+  .final .sub { margin: 18px auto 34px; }
+
+  footer {
+    border-top: 1px solid var(--line); padding: 32px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    color: var(--muted); font-size: 13px;
+  }
+
+  @media (max-width: 800px) {
+    .hero { grid-template-columns: 1fr; padding: 20px 0 60px; text-align: center; }
+    .sub { margin-left: auto; margin-right: auto; }
+    .cta-row { justify-content: center; }
+    .phone { transform: rotate(0); width: 262px; height: 566px; margin-top: 26px; }
+    .features { grid-template-columns: 1fr; }
+    .feature { padding-right: 0; }
+    .feature p { max-width: none; }
+    .privacy { padding: 36px 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="logo">
+      <svg viewBox="0 0 120 128" width="34" height="36" aria-hidden="true">
+        <rect x="24" y="28" width="72" height="72" rx="18" fill="#E9E4DC" transform="rotate(-12 60 64)"/>
+        <rect x="24" y="28" width="72" height="72" rx="18" fill="#F5C4AE" transform="rotate(7 60 64)"/>
+        <rect x="24" y="28" width="72" height="72" rx="18" fill="#1F1C18"/>
+        <path d="M 71 52 A 17 17 0 1 0 71 76" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="79" cy="79" r="5.5" fill="#E8501F"/>
+      </svg>
+      clutr<b>.</b>
+    </div>
+    <a class="nav-cta" href="#get">Get the app</a>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <h1>Your camera roll,<br /><span class="accent">minus the clutter.</span></h1>
+      <p class="sub">
+        Swipe through your photos one at a time. Right to keep, left to toss, up for later.
+        Nothing is deleted until you say so — and nothing ever leaves your phone.
+      </p>
+      <div class="cta-row" id="get">
+        <a class="store-badge" href="#" aria-label="Download on the App Store">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+            <path d="M17.05 12.54c-.03-2.9 2.37-4.3 2.48-4.37-1.35-1.98-3.46-2.25-4.2-2.28-1.79-.18-3.49 1.05-4.4 1.05-.9 0-2.3-1.03-3.79-1-1.95.03-3.75 1.13-4.75 2.88-2.03 3.52-.52 8.73 1.46 11.59.96 1.4 2.11 2.97 3.62 2.91 1.45-.06 2-.94 3.76-.94 1.75 0 2.25.94 3.79.91 1.57-.03 2.56-1.43 3.52-2.83 1.1-1.62 1.56-3.19 1.58-3.27-.03-.02-3.04-1.17-3.07-4.65zM14.16 4c.8-.97 1.34-2.32 1.19-3.66-1.15.05-2.55.77-3.38 1.74-.74.85-1.39 2.23-1.22 3.54 1.29.1 2.6-.65 3.41-1.62z"/>
+          </svg>
+          <span><small>Coming soon on the</small><strong>App Store</strong></span>
+        </a>
+        <a class="store-badge" href="#" aria-label="Get it on Google Play">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path fill="#00C4FF" d="M3.6 1.8c-.35.37-.55.94-.55 1.68v17.08c0 .74.2 1.31.56 1.67l.09.08 9.57-9.57v-.22L3.7 1.72l-.1.08z"/>
+            <path fill="#FFCE00" d="M16.46 15.94l-3.19-3.2v-.22l3.2-3.19.07.04 3.78 2.15c1.08.61 1.08 1.61 0 2.23l-3.78 2.15-.08.04z"/>
+            <path fill="#FF3A44" d="M16.54 15.9l-3.27-3.27L3.6 22.23c.36.38 1 .42 1.66.05l11.28-6.38z"/>
+            <path fill="#00E575" d="M16.54 8.35 5.26 1.98c-.66-.37-1.3-.33-1.66.05l9.67 9.6 3.27-3.28z"/>
+          </svg>
+          <span><small>Coming soon on</small><strong>Google Play</strong></span>
+        </a>
+      </div>
+    </div>
+    <div class="phone-col">
+      <div class="phone">
+        <div class="island"></div>
+        <div class="phone-inner">
+        <div class="screen">
+          <div class="m-header">
+            <div class="m-logo">clutr<b>.</b></div>
+            <div class="m-pills"><div class="m-pill"></div><div class="m-pill"></div></div>
+          </div>
+          <div class="m-status">
+            <span class="flame">6-day streak</span>
+            <span class="m-bar"><i></i></span>
+            <span>32/50</span>
+          </div>
+          <div class="m-card"><div class="stamp">KEEP</div></div>
+          <div class="m-date">August 1, 2026 · tap to zoom</div>
+          <div class="m-actions">
+            <div class="m-btn x">✕</div>
+            <div class="m-btn u">↩</div>
+            <div class="m-btn l">⏱</div>
+            <div class="m-btn h">♥</div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="kicker">How it works</div>
+    <h2>Thousands of photos.<br />One thumb.</h2>
+    <p class="section-sub">
+      Decluttering a camera roll shouldn't feel like filing taxes. clutr turns it into a
+      minute-a-day habit that actually finishes.
+    </p>
+    <div class="features">
+      <div class="feature">
+        <span class="num">01</span>
+        <h3>Swipe to sort</h3>
+        <p>Keep, toss, or save for later with a flick. Undo anything. Progress is saved forever — you never review the same photo twice.</p>
+      </div>
+      <div class="feature">
+        <span class="num">02</span>
+        <h3>Best-shot detection</h3>
+        <p>Bursts and near-duplicates get scored for sharpness and exposure, on your phone. Keep the best, toss the rest in one tap.</p>
+      </div>
+      <div class="feature">
+        <span class="num">03</span>
+        <h3>Screenshot blitz</h3>
+        <p>Any album as a grid. Multi-select and clear out dozens of screenshots in seconds — no swiping required.</p>
+      </div>
+      <div class="feature">
+        <span class="num">04</span>
+        <h3>Videos too</h3>
+        <p>The real storage hogs. Videos preview inline as you sort, and you see the actual megabytes you'll get back.</p>
+      </div>
+      <div class="feature">
+        <span class="num">05</span>
+        <h3>A pile, not accidents</h3>
+        <p>Tosses stack up for review. Nothing is deleted until you confirm — with the real space you'll free, down to the megabyte.</p>
+      </div>
+      <div class="feature">
+        <span class="num">06</span>
+        <h3>Streaks that stick</h3>
+        <p>A daily goal and month packs you can actually finish. "March 2023 cleared" hits different.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="privacy">
+      <div class="kicker">Privacy</div>
+      <h2>Your photos never leave your phone.</h2>
+      <p>
+        No cloud, no account, no upload. Every scan, every score, every decision happens
+        on-device. We couldn't look at your photos if we wanted to — and we don't want to.
+      </p>
+    </div>
+  </section>
+
+  <section class="final">
+    <h2>Ready to see the bottom<br />of your camera roll?</h2>
+    <p class="sub">clutr is in private beta on iPhone. Store releases are coming.</p>
+    <div class="cta-row" style="justify-content:center">
+      <a class="store-badge" href="#" aria-label="Download on the App Store">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+          <path d="M17.05 12.54c-.03-2.9 2.37-4.3 2.48-4.37-1.35-1.98-3.46-2.25-4.2-2.28-1.79-.18-3.49 1.05-4.4 1.05-.9 0-2.3-1.03-3.79-1-1.95.03-3.75 1.13-4.75 2.88-2.03 3.52-.52 8.73 1.46 11.59.96 1.4 2.11 2.97 3.62 2.91 1.45-.06 2-.94 3.76-.94 1.75 0 2.25.94 3.79.91 1.57-.03 2.56-1.43 3.52-2.83 1.1-1.62 1.56-3.19 1.58-3.27-.03-.02-3.04-1.17-3.07-4.65zM14.16 4c.8-.97 1.34-2.32 1.19-3.66-1.15.05-2.55.77-3.38 1.74-.74.85-1.39 2.23-1.22 3.54 1.29.1 2.6-.65 3.41-1.62z"/>
+        </svg>
+        <span><small>Coming soon on the</small><strong>App Store</strong></span>
+      </a>
+      <a class="store-badge" href="#" aria-label="Get it on Google Play">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path fill="#00C4FF" d="M3.6 1.8c-.35.37-.55.94-.55 1.68v17.08c0 .74.2 1.31.56 1.67l.09.08 9.57-9.57v-.22L3.7 1.72l-.1.08z"/>
+          <path fill="#FFCE00" d="M16.46 15.94l-3.19-3.2v-.22l3.2-3.19.07.04 3.78 2.15c1.08.61 1.08 1.61 0 2.23l-3.78 2.15-.08.04z"/>
+          <path fill="#FF3A44" d="M16.54 15.9l-3.27-3.27L3.6 22.23c.36.38 1 .42 1.66.05l11.28-6.38z"/>
+          <path fill="#00E575" d="M16.54 8.35 5.26 1.98c-.66-.37-1.3-.33-1.66.05l9.67 9.6 3.27-3.28z"/>
+        </svg>
+        <span><small>Coming soon on</small><strong>Google Play</strong></span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="logo" style="font-size:18px">
+      <svg viewBox="0 0 120 128" width="24" height="26" aria-hidden="true">
+        <rect x="24" y="28" width="72" height="72" rx="18" fill="#E9E4DC" transform="rotate(-12 60 64)"/>
+        <rect x="24" y="28" width="72" height="72" rx="18" fill="#F5C4AE" transform="rotate(7 60 64)"/>
+        <rect x="24" y="28" width="72" height="72" rx="18" fill="#1F1C18"/>
+        <path d="M 71 52 A 17 17 0 1 0 71 76" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="79" cy="79" r="5.5" fill="#E8501F"/>
+      </svg>
+      clutr<b>.</b>
+    </div>
+    <div>© 2026 clutr. All photos stay yours. · <a href="privacy.html" style="color:inherit">Privacy</a></div>
+  </footer>
+</div>
+</body>
+</html>
